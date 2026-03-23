@@ -1,0 +1,147 @@
+import numpy as np
+import matplotlib.pyplot as plt
+import csv
+
+# =========================
+# 🔹 MÉTODO GAUSS-SEIDEL
+# =========================
+def gauss_seidel(A, b, tol=1e-6, max_iter=500):
+    n = len(b)
+    x = np.zeros(n)
+    x_prev = np.copy(x)
+    errors = []
+    
+    for k in range(max_iter):
+        for i in range(n):
+            sum1 = sum(A[i][j] * x[j] for j in range(i))
+            sum2 = sum(A[i][j] * x_prev[j] for j in range(i + 1, n))
+            x[i] = (b[i] - sum1 - sum2) / A[i][i]
+        
+        # Cálculo de errores
+        abs_error = np.linalg.norm(x - x_prev, ord=np.inf)
+        rel_error = abs_error / (np.linalg.norm(x, ord=np.inf) + 1e-10)
+        quad_error = np.linalg.norm(x - x_prev) ** 2
+        
+        errors.append((k, abs_error, rel_error, quad_error))
+        
+        if abs_error < tol:
+            break
+        
+        x_prev = np.copy(x)
+    
+    return x, errors
+
+
+# =========================
+# 🔹 GUARDAR CSV
+# =========================
+def guardar_csv(nombre, x_sol, errors):
+    with open(f"errors_{nombre}.csv", "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["Iteración", "Error absoluto", "Error relativo", "Error cuadrático"])
+        writer.writerows(errors)
+        writer.writerow([])
+        writer.writerow(["Solución aproximada"])
+        for val in x_sol:
+            writer.writerow([val])
+
+
+# =========================
+# 🔹 GRAFICAR
+# =========================
+def graficar_errores(errors, nombre):
+    if len(errors) == 0:
+        print(f"No hay datos para graficar en {nombre}")
+        return
+
+    iterations = [e[0] for e in errors]
+    abs_errors = [e[1] for e in errors]
+    rel_errors = [e[2] for e in errors]
+    quad_errors = [e[3] for e in errors]
+
+    plt.figure()
+
+    plt.plot(iterations, abs_errors, label="Error absoluto")
+    plt.plot(iterations, rel_errors, label="Error relativo")
+    plt.plot(iterations, quad_errors, label="Error cuadrático")
+
+    plt.yscale("log")
+    plt.xlabel("Iteraciones")
+    plt.ylabel("Error")
+    plt.title(f"Convergencia - {nombre}")
+
+    plt.legend()
+    plt.grid()
+
+    plt.savefig(f"grafica_{nombre}.png")
+    plt.show()
+
+
+# =========================
+# 🔥 EJERCICIO 1
+# =========================
+A1 = np.array([
+    [10, 2, 3, 1],
+    [2, 12, 2, 3],
+    [3, 2, 15, 1],
+    [1, 3, 1, 10]
+])
+
+b1 = np.array([15, 22, 18, 10])
+
+x1, e1 = gauss_seidel(A1, b1)
+guardar_csv("ejercicio1", x1, e1)
+graficar_errores(e1, "Ejercicio 1")
+
+print("\nSolución Ejercicio 1:")
+print(x1)
+
+
+# =========================
+# 🔥 EJERCICIO 2
+# =========================
+A2 = np.array([
+    [20, -5, -3, 0, 0],
+    [-4, 18, -2, -1, 0],
+    [-3, -1, 22, -5, 0],
+    [0, -2, -4, 25, -1],
+    [0, 0, 0, -1, 10]  # 🔧 Ajustado para mejor convergencia
+])
+
+b2 = np.array([100, 120, 130, 150, 0])
+
+x2, e2 = gauss_seidel(A2, b2)
+guardar_csv("ejercicio2", x2, e2)
+graficar_errores(e2, "Ejercicio 2")
+
+print("\nSolución Ejercicio 2:")
+print(x2)
+
+
+# =========================
+# 🔥 EJERCICIO 3 (MEJORADO)
+# =========================
+A3 = np.array([
+    [50, -4, -1, -2, 0, 0, 0, 0, 0, 0],
+    [-3, 50, -2, 0, -1, 0, 0, 0, 0, 0],
+    [-1, -2, 50, 0, 0, -5, 0, 0, 0, 0],
+    [-2, -1, -4, 50, 0, 0, -1, 0, 0, 0],
+    [0, -1, -3, -1, 50, 0, 0, -2, 0, 0],
+    [0, 0, -2, 0, -1, 50, 0, 0, -1, 0],
+    [0, 0, 0, -4, 0, -2, 50, 0, 0, -3],
+    [0, 0, 0, 0, -1, 0, -1, 50, -2, 0],
+    [0, 0, 0, 0, 0, -2, 0, -3, 50, -1],
+    [0, 0, 0, 0, 0, 0, -3, 0, -1, 50]
+])
+
+b3 = np.array([200, 250, 180, 300, 270, 310, 320, 400, 450, 500])
+
+x3, e3 = gauss_seidel(A3, b3, max_iter=500)
+
+print("Iteraciones ejercicio 3:", len(e3))
+
+guardar_csv("ejercicio3", x3, e3)
+graficar_errores(e3, "Ejercicio 3")
+
+print("\nSolución Ejercicio 3:")
+print(x3)
